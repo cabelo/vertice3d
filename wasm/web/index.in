@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040917">
+<meta name="generator" content="Vértice 3D · C++17, Emscripten, WebAssembly e WebGL 2.0">
+<title>Vértice 3D • Blocos em órbita</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%234bf9ff' d='M16 0 30 8 16 16 2 8ZM2 11 14 18 14 32 2 25ZM30 11 18 18 18 32 30 25Z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Space;src:url(data:font/ttf;base64,@@reg) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:Space;src:url(data:font/ttf;base64,@@bold) format("truetype");font-weight:700;font-display:swap}
+@@css
+</style>
+</head>
+<body data-state="ready">
+<canvas id="cosmos" aria-hidden="true"></canvas>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.2 9a2.85 2.85 0 1 1 4.6 2.3C12.7 12 12 12.4 12 14m0 2.95v.05"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1.6 12Q6 4.5 12 4.5T22.4 12Q18 19.5 12 19.5T1.6 12Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M8.5 3.5h-5v5M15.5 3.5h5v5M3.5 15.5v5h5M20.5 15.5v5h-5"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M3.5 8.5h5v-5M20.5 8.5h-5v-5M8.5 20.5v-5h-5M15.5 20.5v-5h5"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM15.7 8.9q3 3.1 0 6.2M18.6 5.7q6.3 6.3 0 12.6"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 9.4l5.2 5.2M16 14.6l5.2-5.2"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6.6 3.5h10.8v5.7c0 3.1-2.3 5.6-5.4 5.6s-5.4-2.5-5.4-5.6zM6.5 6H2.8c.1 4 1.2 6.1 5.2 6.6M17.5 6h3.7c-.1 4-1.2 6.1-5.2 6.6M12 15v3q0 2-4.7 2.4h9.4Q12 20 12 18"/></symbol>
+<symbol id="i-level" viewBox="0 0 24 24"><path d="m4 12 8-7 8 7m-16 7 8-7 8 7"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="i-height" viewBox="0 0 24 24"><path d="M3.5 4h5m-5 4h3m-3 4h5m-5 4h3m-3 4h5M16 4v16m-3-13 3-3 3 3m-6 10 3 3 3-3"/></symbol>
+<symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5.4" y="2" width="13.2" height="20" rx="6.6"/><path d="M12 6v4"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 10a8.25 8.25 0 1 1 1 6.4M4 4.7V10h5.3"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5.5 4.5Q5.5 2.1 7.8 3.4L21 11q1.8 1 0 2L7.8 20.6q-2.3 1.3-2.3-1.1Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4.2" d="M8 5v14m8-14v14"/></symbol>
+<symbol id="i-keys" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2.8"/><path d="M5.5 9h.1m4.15 0h.1m4.15 0h.1m4.15 0h.1M5.5 12.5h.1m4.15 0h.1m4.15 0h.1m4.15 0h.1M9 16h6"/></symbol>
+<symbol id="i-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></symbol>
+</defs></svg>
+<header>
+<div class="brand" role="img" aria-label="Vértice 3D">
+<svg class="mark" viewBox="0 0 50 54" fill="none">
+<path fill="#adfeff" d="M25 0 48.5 12.6 25 25.3 1.5 12.6 10.1 8l15 8.1L31.4 12.6 16.5 4.5Z"/>
+<path fill="#32ebff" d="M1.5 16.2 23.4 28v25L1.5 41.1 1.5 31.6 15 39V32.8L1.5 25.6Z"/>
+<path fill="#009ddf" d="M48.5 16.2 26.6 28v25l21.9-11.9V25.8l-8.4 4.5V36l-5.3 2.9v-6.2l13.7-7.3Z"/>
+</svg>
+<svg viewBox="0 0 217 38" class="word"><g fill="currentColor">
+<path d="M0 9h8l9 19L26 9h8L21 36h-8ZM38 9h28v6H45v4.5h18v5.6H45V30h21v6H38ZM50 6l5-6h10l-8.4 6Z"/>
+<path fill-rule="evenodd" d="M72 9h22q8 0 8 7v4q0 5.6-6.5 6.5L103 36h-8.7l-7.2-9H79v9h-7Zm7 6v6h13q3 0 3-2.7v-.6Q95 15 92 15Z"/>
+<path d="M106 9h31v6.4h-12V36h-7V15.4h-12ZM142 9h7v27h-7ZM184 18.4h-7q0-3.4-3.5-3.4h-8q-4 0-4 4v7q0 4 4 4h8q3.5 0 3.5-3.8h7q0 9.8-9.6 9.8h-10q-10 0-10-9v-9q0-9 10-9h10q9.6 0 9.6 9.4ZM189 9h28v6h-21v4.5h18v5.6h-18V30h21v6h-28Z"/>
+</g></svg><span>3D</span>
+</div>
+<nav>
+<button id="help" aria-label="Como jogar"><svg><use href="#i-help"/></svg><span>Como jogar</span></button>
+<button id="sound" aria-label="Desativar som" title="Desativar som"><svg><use href="#i-sound"/></svg></button>
+<button id="full" aria-label="Tela cheia" title="Tela cheia (F)"><svg><use href="#i-full"/></svg></button>
+</nav>
+</header>
+<main>
+<section class="glass stats" aria-label="Placar">
+<div class="score"><h2>Pontuação</h2><strong id="points">000000</strong></div>
+<div class="line high"><svg><use href="#i-trophy"/></svg>Recorde<b id="best">0</b></div>
+<hr>
+<div class="line level"><svg><use href="#i-level"/></svg>Nível<b id="level">01</b></div>
+<div class="line layers"><svg><use href="#i-layers"/></svg>Camadas<b id="layers">00</b></div>
+<div class="line count"><svg><use href="#i-box"/></svg>Peças<b id="count">00</b></div>
+<hr>
+<div class="height"><div class="line"><svg><use href="#i-height"/></svg>Altura<b><span id="height">0</span><small> / 10</small></b></div>
+<div id="meter" role="meter" aria-label="Altura da pilha" aria-valuemin="0" aria-valuemax="10"></div></div>
+</section>
+<div id="board">
+<canvas id="pit" aria-label="Poço tridimensional de 5 por 5 por 10. Arraste com o mouse ou use Home, End, Delete e Page Down para girar a câmera."></canvas>
+<div id="notice" role="status"></div>
+</div>
+<section class="glass next" aria-label="Peça seguinte e atalhos">
+<div class="preview"><h2>Próxima<span> peça</span></h2><canvas id="preview" aria-label="Próxima peça"></canvas></div>
+<hr>
+<div class="shortcuts">
+<h2>Controles</h2>
+<div><span>Mover</span><span class="arrowkeys"><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>↑</kbd></span></div>
+<div><span>Horário</span><span><kbd title="Eixo X · horário">A</kbd><kbd title="Eixo Y · horário">S</kbd><kbd title="Eixo Z · horário">D</kbd></span></div>
+<div><span>Anti-horário</span><span><kbd title="Eixo X · anti-horário">Q</kbd><kbd title="Eixo Y · anti-horário">W</kbd><kbd title="Eixo Z · anti-horário">E</kbd></span></div>
+<div><span>Soltar</span><kbd class="space">Espaço</kbd></div>
+<div><span>Inclinar</span><span><kbd title="Inclinar a câmera à esquerda">O</kbd><kbd title="Inclinar a câmera à direita">P</kbd></span></div>
+<div><span>Pausar</span><kbd>Esc</kbd></div>
+</div>
+</section>
+</main>
+<footer>
+<div id="actions">
+<button id="play" class="primary"><svg><use href="#i-play"/></svg>Iniciar jogo</button>
+<button id="pause" title="Pausar (Esc)"><svg><use href="#i-pause"/></svg>Pausar</button>
+<button id="dropTouch" class="primary" data-action="Space">Soltar</button>
+<button id="xray" aria-pressed="false" title="Alternar a transparência da peça (G)"><svg><use href="#i-eye"/></svg>Raio X</button>
+<button id="home" title="Restaurar ângulo e zoom" aria-label="Restaurar câmera"><svg><use href="#i-aim"/></svg><span>Centralizar</span></button>
+</div>
+<div class="guide">
+<span><svg><use href="#i-mouse"/></svg>Arraste para girar a câmera</span>
+<i></i><span class="cameraKeys" aria-label="Girar 45° por toque. Home para cima, End para baixo, Delete para a esquerda, Page Down para a direita">45° <kbd>Home</kbd><b>↑</b><kbd>End</kbd><b>↓</b><kbd>Del</kbd><b>←</b><kbd>PgDn</kbd><b>→</b></span>
+<i></i><span>Roda do mouse para zoom</span>
+</div>
+<div class="touchguide">Use as setas para mover a peça</div>
+<div class="mobile">
+<div class="directions"><button data-action="ArrowUp" aria-label="Mover para cima">↑</button><button data-action="ArrowLeft" aria-label="Mover à esquerda">←</button><button data-action="ArrowDown" aria-label="Mover para baixo">↓</button><button data-action="ArrowRight" aria-label="Mover à direita">→</button></div>
+<div class="rotation"><button data-action="KeyQ" aria-label="Q — Eixo X · anti-horário">Q</button><button data-action="KeyW" aria-label="W — Eixo Y · anti-horário">W</button><button data-action="KeyE" aria-label="E — Eixo Z · anti-horário">E</button><button data-action="KeyA" aria-label="A — Eixo X · horário">A</button><button data-action="KeyS" aria-label="S — Eixo Y · horário">S</button><button data-action="KeyD" aria-label="D — Eixo Z · horário">D</button></div>
+</div>
+</footer>
+<small class="credit">Autor: Alessandro de Oliveira Faria (A.K.A. CABELO) - cabelo@opensuse.org</small>
+<dialog id="dialog" class="glass" aria-labelledby="title">
+<button id="close" aria-label="Fechar"><svg><use href="#i-close"/></svg></button>
+<h1 id="title"></h1>
+<div id="info">
+<p>O poço começa vazio. Preencha os 25 espaços de uma camada para eliminá-la. A cada 5 camadas, a queda acelera. A partida termina quando falta espaço para a próxima peça.</p>
+<div class="explain"><h2><svg><use href="#i-box"/></svg>Peça</h2>
+<p>Use as <b>setas</b> para mover a peça. Cada giro equivale a 90°.</p>
+<table class="spin"><thead><tr><th>Eixo</th><th>Horário</th><th>Anti-horário</th></tr></thead><tbody><tr><th>X</th><td>A</td><td>Q</td></tr><tr><th>Y</th><td>S</td><td>W</td></tr><tr><th>Z</th><td>D</td><td>E</td></tr></tbody></table>
+<p><b>Espaço</b> solta a peça na posição do contorno luminoso. Segure <b>Shift</b> para descer mais rápido. Pressione <b>G</b> para ver através da peça.</p></div>
+<div class="explain"><h2><svg><use href="#i-camera"/></svg>Câmera</h2>
+<p>Arraste com o <b>botão esquerdo</b> para girar a câmera livremente. Cada toque nas teclas abaixo gira a câmera <b>45°</b>.</p>
+<table class="spin"><thead><tr><th>Para cima</th><th>Para baixo</th><th>Esquerda</th><th>Direita</th></tr></thead><tbody><tr><td>Home</td><td>End</td><td>Delete</td><td>Page Down</td></tr></tbody></table>
+<p>Pressione <b>O</b> para inclinar a câmera à esquerda ou <b>P</b> para a direita. Você também pode arrastar na horizontal com o <b>botão direito</b>.</p>
+<p>Use a <b>roda</b> para o zoom. Clique nela para ver de cima ou dê um <b>clique duplo</b> com o botão esquerdo para restaurar a câmera.</p></div>
+<p><b>Esc</b> pausa ou retoma a partida. <b>F</b> alterna a tela cheia.</p>
+<p class="tech" id="tech">C++ · WebAssembly · WebGL 2.0</p>
+</div>
+<div id="result"></div>
+<div class="dialogActions">
+<button class="primary" id="resume">Entendi</button>
+<button id="again"><svg><use href="#i-reset"/></svg>Reiniciar</button>
+</div>
+</dialog>
+<audio preload="auto" id="effect" src="data:audio/wav;base64,@@sound"></audio>
+<div id="problem" class="glass" role="alert" hidden>
+<h2>Vértice 3D</h2><p id="problemText"></p><button onclick="location.reload()">Recarregar</button>
+</div>
+@@runtime
+<script>
+'use strict';
+const PI=Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+function report(message){
+ document.getElementById('problemText').textContent=message;
+ document.getElementById('problem').hidden=false;
+}
+async function boot(){
+ const engine=await VerticeEngine(@@options);
+@@stars
+@@compat
+@@controls
+}
+boot().catch(e=>{
+ console.error(e);
+ report('Não foi possível carregar o jogo. Verifique se o navegador permite WebAssembly e WebGL 2.0.');
+});
+</script>
+<!-- Space Grotesk
+@@license
+-->
+</body></html>
