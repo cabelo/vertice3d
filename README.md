@@ -5,6 +5,7 @@ Autor: Alessandro de Oliveira Faria (A.K.A. CABELO) - cabelo@opensuse.org
 Jogo de blocos em um poço de 5 × 5 × 10 células. A base começa vazia.
 Complete as 25 posições de uma camada para removê-la. A cada cinco camadas,
 a velocidade de descida aumenta.
+
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/a8e7c75a-1bb0-422e-b49d-45fc9123c26e" />
 
 
