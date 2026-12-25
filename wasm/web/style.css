@@ -54,6 +54,10 @@ kbd.space{padding:0 12px;font-size:.875rem}
 #board:before{content:"";position:absolute;inset:-14%;pointer-events:none;background:radial-gradient(ellipse closest-side,#06112d99 54%,#1264b522 78%,transparent)}
 #pit{position:absolute;width:128%;height:128%;top:-14%;left:-14%;touch-action:none;cursor:grab}
 #pit:active{cursor:grabbing}
+body,main,#board,#pit{touch-action:none;-webkit-touch-callout:none}
+body:has(dialog[open]){touch-action:auto}
+dialog[open]{touch-action:pan-y}
+
 #notice{display:none;position:absolute;bottom:10%;left:50%;transform:translateX(-50%);font-weight:700;border-radius:10px;background:#040d21ec;border:1px solid #4befff80;color:#adfeff;padding:9px 17px;pointer-events:none;white-space:nowrap;box-shadow:0 0 25px #0aefef24}
 #notice.on{display:block;animation:flash 1.4s ease forwards}
 @keyframes flash{0%{opacity:0;translate:0 9px}16%,75%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}

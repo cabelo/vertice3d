@@ -67,6 +67,10 @@ kbd.space{padding:0 12px;font-size:.875rem}
 #board:before{content:"";position:absolute;inset:-14%;pointer-events:none;background:radial-gradient(ellipse closest-side,#06112d99 54%,#1264b522 78%,transparent)}
 #pit{position:absolute;width:128%;height:128%;top:-14%;left:-14%;touch-action:none;cursor:grab}
 #pit:active{cursor:grabbing}
+body,main,#board,#pit{touch-action:none;-webkit-touch-callout:none}
+body:has(dialog[open]){touch-action:auto}
+dialog[open]{touch-action:pan-y}
+
 #notice{display:none;position:absolute;bottom:10%;left:50%;transform:translateX(-50%);font-weight:700;border-radius:10px;background:#040d21ec;border:1px solid #4befff80;color:#adfeff;padding:9px 17px;pointer-events:none;white-space:nowrap;box-shadow:0 0 25px #0aefef24}
 #notice.on{display:block;animation:flash 1.4s ease forwards}
 @keyframes flash{0%{opacity:0;translate:0 9px}16%,75%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -8px}}
@@ -237,7 +241,7 @@ dialog p b{color:white}
 <div id="meter" role="meter" aria-label="Altura da pilha" aria-valuemin="0" aria-valuemax="10"></div></div>
 </section>
 <div id="board">
-<canvas id="pit" aria-label="Poço tridimensional de 5 por 5 por 10. Arraste com o mouse ou use Home, End, Delete e Page Down para girar a câmera."></canvas>
+<canvas id="pit" aria-label="Poço tridimensional de 5 por 5 por 10. Arraste com o dedo ou o mouse ou use Home, End, Delete e Page Down para girar a câmera."></canvas>
 <div id="notice" role="status"></div>
 </div>
 <section class="glass next" aria-label="Peça seguinte e atalhos">
@@ -267,7 +271,7 @@ dialog p b{color:white}
 <i></i><span class="cameraKeys" aria-label="Girar 45° por toque. Home para cima, End para baixo, Delete para a esquerda, Page Down para a direita">45° <kbd>Home</kbd><b>↑</b><kbd>End</kbd><b>↓</b><kbd>Del</kbd><b>←</b><kbd>PgDn</kbd><b>→</b></span>
 <i></i><span>Roda do mouse para zoom</span>
 </div>
-<div class="touchguide">Use as setas para mover a peça</div>
+<div class="touchguide">Arraste um dedo no tabuleiro para girar a câmera</div>
 <div class="mobile">
 <div class="directions"><button data-action="ArrowUp" aria-label="Mover para cima">↑</button><button data-action="ArrowLeft" aria-label="Mover à esquerda">←</button><button data-action="ArrowDown" aria-label="Mover para baixo">↓</button><button data-action="ArrowRight" aria-label="Mover à direita">→</button></div>
 <div class="rotation"><button data-action="KeyQ" aria-label="Q — Eixo X · anti-horário">Q</button><button data-action="KeyW" aria-label="W — Eixo Y · anti-horário">W</button><button data-action="KeyE" aria-label="E — Eixo Z · anti-horário">E</button><button data-action="KeyA" aria-label="A — Eixo X · horário">A</button><button data-action="KeyS" aria-label="S — Eixo Y · horário">S</button><button data-action="KeyD" aria-label="D — Eixo Z · horário">D</button></div>
@@ -284,7 +288,7 @@ dialog p b{color:white}
 <table class="spin"><thead><tr><th>Eixo</th><th>Horário</th><th>Anti-horário</th></tr></thead><tbody><tr><th>X</th><td>A</td><td>Q</td></tr><tr><th>Y</th><td>S</td><td>W</td></tr><tr><th>Z</th><td>D</td><td>E</td></tr></tbody></table>
 <p><b>Espaço</b> solta a peça na posição do contorno luminoso. Segure <b>Shift</b> para descer mais rápido. Pressione <b>G</b> para ver através da peça.</p></div>
 <div class="explain"><h2><svg><use href="#i-camera"/></svg>Câmera</h2>
-<p>Arraste com o <b>botão esquerdo</b> para girar a câmera livremente. Cada toque nas teclas abaixo gira a câmera <b>45°</b>.</p>
+<p>Para girar a câmera, arraste <b>um dedo</b> na tela ou use o <b>botão esquerdo</b> do mouse. Toque em <b>Centralizar</b> para restaurar a visão inicial. Cada toque nas teclas abaixo gira a câmera <b>45°</b>.</p>
 <table class="spin"><thead><tr><th>Para cima</th><th>Para baixo</th><th>Esquerda</th><th>Direita</th></tr></thead><tbody><tr><td>Home</td><td>End</td><td>Delete</td><td>Page Down</td></tr></tbody></table>
 <p>Pressione <b>O</b> para inclinar a câmera à esquerda ou <b>P</b> para a direita. Você também pode arrastar na horizontal com o <b>botão direito</b>.</p>
 <p>Use a <b>roda</b> para o zoom. Clique nela para ver de cima ou dê um <b>clique duplo</b> com o botão esquerdo para restaurar a câmera.</p></div>
@@ -856,7 +860,7 @@ function start(fresh=false){
 }
 function show(kind){
  if(dialog.open)return;
- modal=kind;from=state;
+ modal=kind;from=state;drag=null;
  if(kind==='end')setState('over');else if(state==='playing')setState('paused');
  keys.clear();repeat='';
  $('info').hidden=kind!=='help';$('result').hidden=kind==='help';
@@ -897,25 +901,89 @@ function action(code){
  if(state==='playing')events(engine._command(inputs[code]));
 }
 function home(top=false){engine._home_view(top);dirty=true}
-const pointers=new Map();
+let drag=null;
+const captureTouch={capture:true,passive:false};
+const controls='button, a, input, select, textarea, dialog, [data-action], #problem';
+const onControl=target=>!!target?.closest?.(controls);
+const stopDefault=e=>{if(e.cancelable!==false)e.preventDefault()};
+function beginDrag(kind,id,p,roll=false){
+ drag={kind,id,x:p.clientX,y:p.clientY,roll};
+}
+function moveCamera(p){
+ const dx=p.clientX-drag.x,dy=p.clientY-drag.y;
+ if(!dx&&!dy)return;
+ drag.x=p.clientX;drag.y=p.clientY;
+ // Toque e mouse usam a mesma distância em pixels CSS, inclusive em telas Retina.
+ const k=3.95/Math.max(1,pit.clientWidth);
+ if(drag.roll)engine._look(0,0,dx*k,1);
+ else engine._look(-dx*k,dy*k,0,1);
+ dirty=true;
+}
+function finger(list,id){
+ if(list)for(let i=0;i<list.length;i++)if(list[i].identifier===id)return list[i];
+ return null;
+}
+// O mesmo gesto pode gerar pointerdown e touchstart, com IDs diferentes.
+// Quando chega o toque nativo, só ele conduz a câmera até o fim do gesto.
+window.addEventListener('touchstart',e=>{
+ if(dialog.open)return;
+ if(drag?.kind==='touch'&&!finger(e.touches,drag.id))drag=null;
+ if(drag&&drag.kind!=='touchPointer')return;
+ const changed=e.changedTouches?.length?e.changedTouches:e.touches;
+ for(let i=0;i<changed.length;i++){
+  const t=changed[i];
+  if(onControl(t.target||e.target))continue;
+  stopDefault(e);
+  beginDrag('touch',t.identifier,t);
+  return;
+ }
+},captureTouch);
+window.addEventListener('touchmove',e=>{
+ if(dialog.open||drag?.kind!=='touch')return;
+ const t=finger(e.changedTouches?.length?e.changedTouches:e.touches,drag.id);
+ if(!t)return;
+ stopDefault(e);
+ moveCamera(t);
+},captureTouch);
+function finishTouch(e){
+ if(drag?.kind!=='touch')return;
+ const t=finger(e.changedTouches,drag.id);
+ if(!t&&finger(e.touches,drag.id))return;
+ if(t&&e.type==='touchend'&&!dialog.open)moveCamera(t);
+ drag=null;
+}
+window.addEventListener('touchend',finishTouch,true);
+window.addEventListener('touchcancel',finishTouch,true);
+
 pit.addEventListener('contextmenu',e=>e.preventDefault());
-pit.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='mouse'||dialog.open)return;
- if(e.button===1){e.preventDefault();home(true);return}
- if(e.button!==0&&e.button!==2)return;
- e.preventDefault();document.activeElement?.blur();
- pit.setPointerCapture(e.pointerId);
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,roll:e.button===2})
-});
-pit.addEventListener('pointermove',e=>{
- const old=pointers.get(e.pointerId);
- if(!old||dialog.open)return;
- const dx=e.clientX-old.x,dy=e.clientY-old.y;old.x=e.clientX;old.y=e.clientY;
- const k=3.95/pit.clientWidth;
- if(old.roll){engine._look(0,0,dx*k,1)}
- else engine._look(-dx*k,dy*k,0,1)
-});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])pit.addEventListener(ev,e=>pointers.delete(e.pointerId));
+// Em navegadores sem Touch Events, os ponteiros de toque continuam funcionando.
+window.addEventListener('pointerdown',e=>{
+ if(dialog.open||drag||onControl(e.target))return;
+ if(e.pointerType==='touch'){
+  beginDrag('touchPointer',e.pointerId,e);
+  return;
+ }
+ if(e.defaultPrevented)return;
+ const mouse=e.pointerType==='mouse';
+ if(mouse){
+  if(e.target!==pit)return;
+  if(e.button===1){stopDefault(e);home(true);return}
+  if(e.button!==0&&e.button!==2)return;
+ }else if(e.pointerType!=='pen')return;
+ stopDefault(e);
+ document.activeElement?.blur();
+ try{pit.setPointerCapture(e.pointerId)}catch{}
+ beginDrag('pointer',e.pointerId,e,mouse&&e.button===2);
+},captureTouch);
+function ownsPointer(e){
+ return drag&&drag.kind!=='touch'&&drag.id===e.pointerId;
+}
+window.addEventListener('pointermove',e=>{
+ if(ownsPointer(e)&&!dialog.open)moveCamera(e);
+},true);
+for(const ev of ['pointerup','pointercancel','lostpointercapture']){
+ window.addEventListener(ev,e=>{if(ownsPointer(e))drag=null},true);
+}
 pit.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
 pit.addEventListener('dblclick',e=>{if(e.button===0&&!e.sourceCapabilities?.firesTouchEvents)home()});
 window.addEventListener('wheel',e=>{
@@ -971,7 +1039,7 @@ window.addEventListener('keyup',e=>{
  if(repeat===k)repeat=''
 });
 function unfocus(){
- pointers.clear();keys.clear();repeat='';
+ drag=null;keys.clear();repeat='';
  if(state==='playing')show('pause')
 }
 window.addEventListener('blur',unfocus);
@@ -981,7 +1049,7 @@ for(const btn of document.querySelectorAll('[data-action]')){
  btn.addEventListener('lostpointercapture',()=>{if(repeat===btn.dataset.action)repeat=''});
  btn.addEventListener('click',e=>{if(e.detail===0)action(btn.dataset.action)})
 }
-$('home').onclick=e=>{if(e.detail>0&&(!e.pointerType||e.pointerType==='mouse'))home();e.currentTarget.blur()};
+$('home').onclick=e=>{home();e.currentTarget.blur()};
 $('play').onclick=()=>start();
 $('pause').onclick=()=>show('pause');$('help').onclick=()=>show('help');
 $('sound').onclick=e=>{updateSound();e.currentTarget.blur()};$('full').onclick=e=>{fullscreen();e.currentTarget.blur()};
@@ -1015,7 +1083,7 @@ function frame(now){
   const direction=Number(keys.has('KeyP'))-Number(keys.has('KeyO'));
   const roll=direction*Math.max(0,dt-tiltDelay)*PI/3000;
   tiltDelay=Math.max(0,tiltDelay-dt);
-  events(engine._tick(dt,state==='playing',keys.has('ShiftLeft')||keys.has('ShiftRight'),pointers.size>0,roll));
+  events(engine._tick(dt,state==='playing',keys.has('ShiftLeft')||keys.has('ShiftRight'),drag!==null,roll));
  }
  if((dirty||previewDirty)&&!lost.size){
   document.body.classList.toggle('moved',!!engine._changed_view());

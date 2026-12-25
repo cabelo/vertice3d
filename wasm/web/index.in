@@ -68,7 +68,7 @@
 <div id="meter" role="meter" aria-label="Altura da pilha" aria-valuemin="0" aria-valuemax="10"></div></div>
 </section>
 <div id="board">
-<canvas id="pit" aria-label="Poço tridimensional de 5 por 5 por 10. Arraste com o mouse ou use Home, End, Delete e Page Down para girar a câmera."></canvas>
+<canvas id="pit" aria-label="Poço tridimensional de 5 por 5 por 10. Arraste com o dedo ou o mouse ou use Home, End, Delete e Page Down para girar a câmera."></canvas>
 <div id="notice" role="status"></div>
 </div>
 <section class="glass next" aria-label="Peça seguinte e atalhos">
@@ -98,7 +98,7 @@
 <i></i><span class="cameraKeys" aria-label="Girar 45° por toque. Home para cima, End para baixo, Delete para a esquerda, Page Down para a direita">45° <kbd>Home</kbd><b>↑</b><kbd>End</kbd><b>↓</b><kbd>Del</kbd><b>←</b><kbd>PgDn</kbd><b>→</b></span>
 <i></i><span>Roda do mouse para zoom</span>
 </div>
-<div class="touchguide">Use as setas para mover a peça</div>
+<div class="touchguide">Arraste um dedo no tabuleiro para girar a câmera</div>
 <div class="mobile">
 <div class="directions"><button data-action="ArrowUp" aria-label="Mover para cima">↑</button><button data-action="ArrowLeft" aria-label="Mover à esquerda">←</button><button data-action="ArrowDown" aria-label="Mover para baixo">↓</button><button data-action="ArrowRight" aria-label="Mover à direita">→</button></div>
 <div class="rotation"><button data-action="KeyQ" aria-label="Q — Eixo X · anti-horário">Q</button><button data-action="KeyW" aria-label="W — Eixo Y · anti-horário">W</button><button data-action="KeyE" aria-label="E — Eixo Z · anti-horário">E</button><button data-action="KeyA" aria-label="A — Eixo X · horário">A</button><button data-action="KeyS" aria-label="S — Eixo Y · horário">S</button><button data-action="KeyD" aria-label="D — Eixo Z · horário">D</button></div>
@@ -115,7 +115,7 @@
 <table class="spin"><thead><tr><th>Eixo</th><th>Horário</th><th>Anti-horário</th></tr></thead><tbody><tr><th>X</th><td>A</td><td>Q</td></tr><tr><th>Y</th><td>S</td><td>W</td></tr><tr><th>Z</th><td>D</td><td>E</td></tr></tbody></table>
 <p><b>Espaço</b> solta a peça na posição do contorno luminoso. Segure <b>Shift</b> para descer mais rápido. Pressione <b>G</b> para ver através da peça.</p></div>
 <div class="explain"><h2><svg><use href="#i-camera"/></svg>Câmera</h2>
-<p>Arraste com o <b>botão esquerdo</b> para girar a câmera livremente. Cada toque nas teclas abaixo gira a câmera <b>45°</b>.</p>
+<p>Para girar a câmera, arraste <b>um dedo</b> na tela ou use o <b>botão esquerdo</b> do mouse. Toque em <b>Centralizar</b> para restaurar a visão inicial. Cada toque nas teclas abaixo gira a câmera <b>45°</b>.</p>
 <table class="spin"><thead><tr><th>Para cima</th><th>Para baixo</th><th>Esquerda</th><th>Direita</th></tr></thead><tbody><tr><td>Home</td><td>End</td><td>Delete</td><td>Page Down</td></tr></tbody></table>
 <p>Pressione <b>O</b> para inclinar a câmera à esquerda ou <b>P</b> para a direita. Você também pode arrastar na horizontal com o <b>botão direito</b>.</p>
 <p>Use a <b>roda</b> para o zoom. Clique nela para ver de cima ou dê um <b>clique duplo</b> com o botão esquerdo para restaurar a câmera.</p></div>

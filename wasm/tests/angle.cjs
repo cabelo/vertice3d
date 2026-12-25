@@ -43,11 +43,45 @@ function check(label){
  }
  if(process.env.RENDER_DIR)fs.writeFileSync(process.env.RENDER_DIR+'/'+label+'.rgba',pixels);
 }
+// Compara o mesmo quadro nas duas formas de entrada, antes de soltar o dedo.
+function compareDrag(em){
+ const html=fs.readFileSync(__dirname+'/../build/site/index.html','utf8');
+ const code=html.slice(html.indexOf('function home(top=false)'),html.indexOf('function setIcon()'));
+ const events={},hub={addEventListener:(key,handler)=>{events[key]=handler}};
+ const pit={...hub,clientWidth:460,setPointerCapture(){}};
+ const connect=new Function('engine','window','document','pit','dialog','let dirty=false;'+code);
+ connect(em,hub,{},pit,{open:false});
+ const pointer=(type,x,y)=>events[type]({
+  target:pit,button:0,pointerType:'mouse',pointerId:1,clientX:x,clientY:y,preventDefault(){}
+ });
+ const finger=(type,x,y)=>{
+  const t={target:pit,clientX:x,clientY:y,identifier:0};
+  events[type]({type,target:pit,touches:type==='touchend'?[]:[t],changedTouches:[t],preventDefault(){}})
+ };
+ function frame(event,begin,move,end,label){
+  em._reset_game(42,0);
+  event(begin,120,110);event(move,155,138);
+  assert(em._tick(16,0,0,1,0)&1);
+  event(move,220,185);assert(em._tick(16,0,0,1,0)&1);
+  em._draw_board(width,height,0,1);check(label);
+  event(end,220,185);
+  return Buffer.from(pixels);
+ }
+ const original=Buffer.from(pixels);
+ const touch=frame(finger,'touchstart','touchmove','touchend','finger');
+ const mouse=frame(pointer,'pointerdown','pointermove','pointerup','mouse');
+ const changed=touch.reduce((n,v,i)=>n+Number(i%4===1&&Math.abs(original[i]-v)>15),0);
+ assert(changed>width*height*.05);
+ assert(touch.equals(mouse),'A orientação deve coincidir em todos os pixels.');
+ console.log('WebGL 2, pixels com variação de verde acima de 15:',changed,'/ toque e mouse idênticos.');
+ em._reset_game(42,0);
+}
 async function test(){
  const em=await init();
  em._reset_game(42,0);
  assert(em._gfx_init(0),'Inicialização do WebGL 2');
  em._draw_board(width,height,0,1);check('initial');
+ compareDrag(em);
  em._orbit_step(1,1);em._command(10);
  for(let n=0;n<14;n++)em._tick(24,1,0,0,0);
  em._draw_board(width,height,0,0);check('turned');

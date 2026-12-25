@@ -21,5 +21,6 @@ build/check: tests/test.cpp game.hpp | build
 test: all build/check
 	./build/check
 	node tests/wasm.cjs
+	node tests/touch.cjs
 clean:
 	rm -rf build

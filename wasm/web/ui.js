@@ -86,7 +86,7 @@ function start(fresh=false){
 }
 function show(kind){
  if(dialog.open)return;
- modal=kind;from=state;
+ modal=kind;from=state;drag=null;
  if(kind==='end')setState('over');else if(state==='playing')setState('paused');
  keys.clear();repeat='';
  $('info').hidden=kind!=='help';$('result').hidden=kind==='help';
@@ -127,25 +127,89 @@ function action(code){
  if(state==='playing')events(engine._command(inputs[code]));
 }
 function home(top=false){engine._home_view(top);dirty=true}
-const pointers=new Map();
+let drag=null;
+const captureTouch={capture:true,passive:false};
+const controls='button, a, input, select, textarea, dialog, [data-action], #problem';
+const onControl=target=>!!target?.closest?.(controls);
+const stopDefault=e=>{if(e.cancelable!==false)e.preventDefault()};
+function beginDrag(kind,id,p,roll=false){
+ drag={kind,id,x:p.clientX,y:p.clientY,roll};
+}
+function moveCamera(p){
+ const dx=p.clientX-drag.x,dy=p.clientY-drag.y;
+ if(!dx&&!dy)return;
+ drag.x=p.clientX;drag.y=p.clientY;
+ // Toque e mouse usam a mesma distância em pixels CSS, inclusive em telas Retina.
+ const k=3.95/Math.max(1,pit.clientWidth);
+ if(drag.roll)engine._look(0,0,dx*k,1);
+ else engine._look(-dx*k,dy*k,0,1);
+ dirty=true;
+}
+function finger(list,id){
+ if(list)for(let i=0;i<list.length;i++)if(list[i].identifier===id)return list[i];
+ return null;
+}
+// O mesmo gesto pode gerar pointerdown e touchstart, com IDs diferentes.
+// Quando chega o toque nativo, só ele conduz a câmera até o fim do gesto.
+window.addEventListener('touchstart',e=>{
+ if(dialog.open)return;
+ if(drag?.kind==='touch'&&!finger(e.touches,drag.id))drag=null;
+ if(drag&&drag.kind!=='touchPointer')return;
+ const changed=e.changedTouches?.length?e.changedTouches:e.touches;
+ for(let i=0;i<changed.length;i++){
+  const t=changed[i];
+  if(onControl(t.target||e.target))continue;
+  stopDefault(e);
+  beginDrag('touch',t.identifier,t);
+  return;
+ }
+},captureTouch);
+window.addEventListener('touchmove',e=>{
+ if(dialog.open||drag?.kind!=='touch')return;
+ const t=finger(e.changedTouches?.length?e.changedTouches:e.touches,drag.id);
+ if(!t)return;
+ stopDefault(e);
+ moveCamera(t);
+},captureTouch);
+function finishTouch(e){
+ if(drag?.kind!=='touch')return;
+ const t=finger(e.changedTouches,drag.id);
+ if(!t&&finger(e.touches,drag.id))return;
+ if(t&&e.type==='touchend'&&!dialog.open)moveCamera(t);
+ drag=null;
+}
+window.addEventListener('touchend',finishTouch,true);
+window.addEventListener('touchcancel',finishTouch,true);
+
 pit.addEventListener('contextmenu',e=>e.preventDefault());
-pit.addEventListener('pointerdown',e=>{
- if(e.pointerType!=='mouse'||dialog.open)return;
- if(e.button===1){e.preventDefault();home(true);return}
- if(e.button!==0&&e.button!==2)return;
- e.preventDefault();document.activeElement?.blur();
- pit.setPointerCapture(e.pointerId);
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,roll:e.button===2})
-});
-pit.addEventListener('pointermove',e=>{
- const old=pointers.get(e.pointerId);
- if(!old||dialog.open)return;
- const dx=e.clientX-old.x,dy=e.clientY-old.y;old.x=e.clientX;old.y=e.clientY;
- const k=3.95/pit.clientWidth;
- if(old.roll){engine._look(0,0,dx*k,1)}
- else engine._look(-dx*k,dy*k,0,1)
-});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])pit.addEventListener(ev,e=>pointers.delete(e.pointerId));
+// Em navegadores sem Touch Events, os ponteiros de toque continuam funcionando.
+window.addEventListener('pointerdown',e=>{
+ if(dialog.open||drag||onControl(e.target))return;
+ if(e.pointerType==='touch'){
+  beginDrag('touchPointer',e.pointerId,e);
+  return;
+ }
+ if(e.defaultPrevented)return;
+ const mouse=e.pointerType==='mouse';
+ if(mouse){
+  if(e.target!==pit)return;
+  if(e.button===1){stopDefault(e);home(true);return}
+  if(e.button!==0&&e.button!==2)return;
+ }else if(e.pointerType!=='pen')return;
+ stopDefault(e);
+ document.activeElement?.blur();
+ try{pit.setPointerCapture(e.pointerId)}catch{}
+ beginDrag('pointer',e.pointerId,e,mouse&&e.button===2);
+},captureTouch);
+function ownsPointer(e){
+ return drag&&drag.kind!=='touch'&&drag.id===e.pointerId;
+}
+window.addEventListener('pointermove',e=>{
+ if(ownsPointer(e)&&!dialog.open)moveCamera(e);
+},true);
+for(const ev of ['pointerup','pointercancel','lostpointercapture']){
+ window.addEventListener(ev,e=>{if(ownsPointer(e))drag=null},true);
+}
 pit.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
 pit.addEventListener('dblclick',e=>{if(e.button===0&&!e.sourceCapabilities?.firesTouchEvents)home()});
 window.addEventListener('wheel',e=>{
@@ -201,7 +265,7 @@ window.addEventListener('keyup',e=>{
  if(repeat===k)repeat=''
 });
 function unfocus(){
- pointers.clear();keys.clear();repeat='';
+ drag=null;keys.clear();repeat='';
  if(state==='playing')show('pause')
 }
 window.addEventListener('blur',unfocus);
@@ -211,7 +275,7 @@ for(const btn of document.querySelectorAll('[data-action]')){
  btn.addEventListener('lostpointercapture',()=>{if(repeat===btn.dataset.action)repeat=''});
  btn.addEventListener('click',e=>{if(e.detail===0)action(btn.dataset.action)})
 }
-$('home').onclick=e=>{if(e.detail>0&&(!e.pointerType||e.pointerType==='mouse'))home();e.currentTarget.blur()};
+$('home').onclick=e=>{home();e.currentTarget.blur()};
 $('play').onclick=()=>start();
 $('pause').onclick=()=>show('pause');$('help').onclick=()=>show('help');
 $('sound').onclick=e=>{updateSound();e.currentTarget.blur()};$('full').onclick=e=>{fullscreen();e.currentTarget.blur()};
@@ -245,7 +309,7 @@ function frame(now){
   const direction=Number(keys.has('KeyP'))-Number(keys.has('KeyO'));
   const roll=direction*Math.max(0,dt-tiltDelay)*PI/3000;
   tiltDelay=Math.max(0,tiltDelay-dt);
-  events(engine._tick(dt,state==='playing',keys.has('ShiftLeft')||keys.has('ShiftRight'),pointers.size>0,roll));
+  events(engine._tick(dt,state==='playing',keys.has('ShiftLeft')||keys.has('ShiftRight'),drag!==null,roll));
  }
  if((dirty||previewDirty)&&!lost.size){
   document.body.classList.toggle('moved',!!engine._changed_view());

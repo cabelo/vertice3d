@@ -51,12 +51,29 @@ compilar ou rodar a bateria básica de testes.
 | Espaço / Shift | Soltar a peça / acelerar a descida |
 | Home / End | Girar a câmera 45° para cima / baixo |
 | Delete / Page Down | Girar a câmera 45° para a esquerda / direita |
-| Arrastar com o botão esquerdo | Girar livremente |
+| Arrastar um dedo na tela ou usar o botão esquerdo do mouse | Girar a câmera livremente |
+| Botão Centralizar | Restaurar a câmera, inclusive por toque |
 | O / P ou arrastar com o botão direito | Inclinar a câmera |
 | Roda do mouse | Zoom |
 | Clique na roda / clique duplo esquerdo | Vista de cima / restaurar câmera |
 | G / Esc | Alternar raio X / pausar e continuar |
 | H / F / M | Ajuda / tela cheia / som |
+
+No celular, arraste um dedo sobre o tabuleiro ou o fundo. Os botões continuam
+disponíveis para mover e girar as peças. Um segundo dedo pode acionar um botão
+sem alterar o movimento da câmera. A ajuda continua aceitando rolagem vertical.
+Abra a edição atualizada no navegador do aparelho. Na tela inicial em modo
+retrato aparece “Arraste um dedo no tabuleiro para girar a câmera”.
+
+O navegador entrega os gestos à interface por eventos nativos de toque ou de
+ponteiro. Ao receber os dois tipos para o mesmo gesto, o jogo acompanha apenas
+o identificador do toque até que ele termine ou seja cancelado. A perda da
+captura do ponteiro não interrompe esse toque. O deslocamento em pixels CSS
+chega à mesma função de câmera em C++ que o arrasto do mouse.
+
+O teste `node tests/touch.cjs` usa o WASM das edições empacotadas, compara os
+ângulos e a posição interpolada da câmera e verifica se a peça permaneceu no
+lugar. Ele inclui gestos com as duas famílias de eventos e com uma só delas.
 
 ## Implementação
 
@@ -86,7 +103,9 @@ EGL_PLATFORM=surfaceless ./build/render
 ```
 
 **tests/angle.cjs** executa o binário compilado em Node.js com uma interface WebGL 2
-baseada em ANGLE. Esse teste opcional usa o pacote node-gles-webgl2. Pode requerer
+baseada em ANGLE. Durante o arrasto, o teste compara pixel a pixel o quadro
+gerado pelo toque e pelo mouse e verifica se houve mudança em relação à posição
+inicial. Esse teste opcional usa o pacote node-gles-webgl2. Pode requerer
 as ferramentas nativas do node-gyp. O adaptador no teste normaliza os identificadores
 de objetos e as sobrecargas de buffers do binding.
 
